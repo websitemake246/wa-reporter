@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA Reporter — Report Suspicious WhatsApp Numbers</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0f0f14;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+  header {
+    background: #1a1a24;
+    border-bottom: 1px solid #2a2a3a;
+    padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: #25D366; }
+  .logo .badge { font-size: 11px; font-weight: 500; color: #888; display: block; margin-top: -2px; }
+  .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  .container { max-width: 820px; margin: 0 auto; padding: 24px; }
+  .card {
+    background: #16161f;
+    border: 1px solid #252535;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 18px;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: #353550; }
+  .card-title {
+    font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: #aaa; margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #2a2a3e;
+    background: #0e0e16; color: #eee; font-family: inherit; font-size: 14px;
+    transition: border-color .2s; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #25D366; }
+  textarea { min-height: 90px; resize: vertical; }
+  select { appearance: none; cursor: pointer; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 140px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 24px; border-radius: 10px; border: none;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all .15s; 
+  }
+  .btn-primary { background: #25D366; color: #000; }
+  .btn-primary:hover { background: #2ee074; transform: translateY(-1px); }
+  .btn-secondary { background: #252535; color: #ccc; border: 1px solid #353550; }
+  .btn-secondary:hover { background: #303045; }
+  .btn-danger { background: #e74c3c22; color: #ff6b6b; border: 1px solid #e74c3c44; }
+  .btn-danger:hover { background: #e74c3c33; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .search-box { display: flex; gap: 10px; }
+  .search-box input { flex: 1; }
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px; margin: 16px 0;
+  }
+  .stat-card {
+    background: #0e0e16; border: 1px solid #252535; border-radius: 10px;
+    padding: 14px; text-align: center;
+  }
+  .stat-num { font-size: 26px; font-weight: 800; color: #25D366; }
+  .stat-label { font-size: 11px; color: #666; margin-top: 2px; }
+  .report-item {
+    padding: 14px 16px; border-radius: 10px;
+    border: 1px solid transparent; transition: all .12s;
+    margin-bottom: 8px;
+  }
+  .report-item:hover { background: #1a1a28; border-color: #2a2a3e; }
+  .report-number { font-size: 16px; font-weight: 700; color: #fff; }
+  .report-number .flag {
+    display: inline-block; padding: 1px 8px; border-radius: 6px;
+    font-size: 10px; font-weight: 600; margin-left: 6px;
+  }
+  .flag-scam { background: #e74c3c33; color: #ff6b6b; }
+  .flag-spam { background: #f39c1233; color: #f1c40f; }
+  .flag-fraud { background: #9b59b633; color: #bb86fc; }
+  .flag-other { background: #3498db33; color: #5dade2; }
+  .report-meta { font-size: 12px; color: #666; margin-top: 4px; }
+  .report-reason { font-size: 13px; color: #aaa; margin-top: 6px; line-height: 1.5; }
+  .report-evidence { margin-top: 8px; }
+  .report-evidence a { color: #25D366; font-size: 13px; text-decoration: none; }
+  .report-evidence a:hover { text-decoration: underline; }
+  .empty-state { text-align: center; padding: 48px 20px; color: #555; }
+  .empty-state .icon { font-size: 42px; margin-bottom: 10px; opacity: .4; }
+  .empty-state h3 { color: #888; font-size: 17px; }  
+  .empty-state p { font-size: 13px; margin-top: 4px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .12s; border: 1px solid transparent;
+    background: transparent; color: #888; font-family: inherit;
+  }
+  .tab:hover { color: #ccc; background: #1a1a28; }
+  .tab.active { background: #25D36622; color: #25D366; border-color: #25D36644; }
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: #1a1a28; border: 1px solid #2a2a3e; border-radius: 10px;
+    padding: 12px 20px; font-size: 14px; display: none;
+    animation: slideUp .3s;
+  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #333; border-top-color: #25D366; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .modal-overlay {
+    position: fixed; inset: 0; background: #00000088;
+    display: none; align-items: center; justify-content: center; z-index: 1000;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1a1a28; border: 1px solid #2a2a3e; border-radius: 16px;
+    padding: 28px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 20px; color: #fff; margin-bottom: 16px; }
+  .modal .close-btn {
+    float: right; background: none; border: none; color: #666;
+    font-size: 24px; cursor: pointer;
+  }
+  .modal .close-btn:hover { color: #fff; }
+  .detail-label { font-size: 12px; color: #666; margin-top: 12px; }
+  .detail-value { font-size: 15px; color: #eee; margin-top: 2px; }
+  footer { text-align: center; padding: 20px; color: #444; font-size: 12px; border-top: 1px solid #1a1a28; }
+  footer a { color: #25D366; text-decoration: none; }
+  .disclaimer { font-size: 12px; color: #555; background: #0e0e16; padding: 12px 16px; border-radius: 8px; border: 1px solid #252535; margin-bottom: 16px; line-height: 1.6; }
+  @media (max-width: 500px) {
+    .container { padding: 12px; }
+    .card { padding: 16px; }
+    header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">⚠️ WA <span>Reporter</span></div>
+    <div class="badge">Report & Check Suspicious WhatsApp Numbers</div>
+  </div>
+  <div class="nav">
+    <button class="btn btn-secondary btn-sm" onclick="showTab('report')">📝 Report</button>
+    <button class="btn btn-secondary btn-sm" onclick="showTab('search')">🔍 Search</button>
+    <button class="btn btn-secondary btn-sm" onclick="showTab('recent')">📋 Recent</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="disclaimer">
+    ⚠️ <strong>Disclaimer:</strong> All reports are user-submitted and unverified. 
+    This platform does not endorse or confirm the accuracy of any report. 
+    Do not use this to harass, defame, or target individuals. 
+    False reporting may be removed.
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-num" id="totalReports">0</div><div class="stat-label">Total Reports</div></div>
+    <div class="stat-card"><div class="stat-num" id="scamCount">0</div><div class="stat-label">Scams</div></div>
+    <div class="stat-card"><div class="stat-num" id="spamCount">0</div><div class="stat-label">Spam</div></div>
+    <div class="stat-card"><div class="stat-num" id="fraudCount">0</div><div class="stat-label">Fraud</div></div>
+  </div>
+
+  <!-- REPORT TAB -->
+  <div class="card" id="tabReport">
+    <div class="card-title">📝 Report a Number</div>
+    <form id="reportForm" onsubmit="submitReport(event)">
+      <div class="row">
+        <div class="form-group">
+          <label>Country Code</label>
+          <select id="countryCode" required>
+            <option value="">Select...</option>
+            <option value="1">🇺🇸 US (+1)</option>
+            <option value="234">🇳🇬 Nigeria (+234)</option>
+            <option value="233">🇬🇭 Ghana (+233)</option>
+            <option value="44">🇬🇧 UK (+44)</option>
+            <option value="91">🇮🇳 India (+91)</option>
+            <option value="92">🇵🇰 Pakistan (+92)</option>
+            <option value="880">🇧🇩 Bangladesh (+880)</option>
+            <option value="27">🇿🇦 South Africa (+27)</option>
+            <option value="254">🇰🇪 Kenya (+254)</option>
+            <option value="255">🇹🇿 Tanzania (+255)</option>
+            <option value="256">🇺🇬 Uganda (+256)</option>
+            <option value="260">🇿🇲 Zambia (+260)</option>
+            <option value="263">🇿🇼 Zimbabwe (+263)</option>
+            <option value="others">🌍 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phone Number (without country code)</label>
+          <input type="text" id="phoneNumber" placeholder="e.g. 8031234567" required>
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Report Type</label>
+          <select id="reportType" required>
+            <option value="">Select...</option>
+            <option value="scam">🚨 Scam</option>
+            <option value="spam">📧 Spam</option>
+            <option value="fraud">💳 Fraud</option>
+            <option value="harassment">🤬 Harassment</option>
+            <option value="impersonation">🎭 Impersonation</option>
+            <option value="other">❓ Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Your Name (optional)</label>
+          <input type="text" id="reporterName" placeholder="Anonymous">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="description" placeholder="Describe what happened... Who contacted you? What did they say? Include dates if possible." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Evidence URL (optional — screenshot link, chat log, etc.)</label>
+        <input type="url" id="evidenceUrl" placeholder="https://imgur.com/... or https://catbox.moe/...">
+      </div>
+      <button type="submit" class="btn btn-primary" id="submitBtn">📤 Submit Report</button>
+    </form>
+  </div>
+
+  <!-- SEARCH TAB -->
+  <div class="card" id="tabSearch" style="display:none;">
+    <div class="card-title">🔍 Search Reports</div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Enter WhatsApp number (e.g. +2348031234567)" onkeyup="searchReports(event)">
+      <button class="btn btn-primary" onclick="searchReports()">🔍 Search</button>
+    </div>
+    <div id="searchResults" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- RECENT TAB -->
+  <div class="card" id="tabRecent" style="display:none;">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>📋 Recent Reports</span>
+      <button class="btn btn-danger btn-sm" onclick="clearReports()">🗑️ Clear All</button>
+    </div>
+    <div class="tabs" id="filterTabs">
+      <button class="tab active" data-filter="all" onclick="setFilter('all')">All</button>
+      <button class="tab" data-filter="scam" onclick="setFilter('scam')">🚨 Scam</button>
+      <button class="tab" data-filter="spam" onclick="setFilter('spam')">📧 Spam</button>
+      <button class="tab" data-filter="fraud" onclick="setFilter('fraud')">💳 Fraud</button>
+    </div>
+    <div id="recentList"></div>
+  </div>
+</div>
+
+<footer>
+  WA Reporter · Community-driven · <a href="#" onclick="showTab('report')">Report</a> · <a href="#" onclick="showTab('search')">Search</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <button class="close-btn" onclick="closeDetail()">✕</button>
+    <h2 id="detailNumber"></h2>
+    <div class="detail-label">Type</div>
+    <div class="detail-value" id="detailType"></div>
+    <div class="detail-label">Reported by</div>
+    <div class="detail-value" id="detailReporter"></div>
+    <div class="detail-label">Date</div>
+    <div class="detail-value" id="detailDate"></div>
+    <div class="detail-label">Description</div>
+    <div class="detail-value" style="margin-top:8px;background:#0e0e16;padding:12px;border-radius:8px;line-height:1.6;" id="detailDesc"></div>
+    <div id="detailEvidence" style="display:none;margin-top:12px;">
+      <div class="detail-label">Evidence</div>
+      <a id="detailEvidenceLink" target="_blank" rel="noopener" style="color:#25D366;"></a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== Data ======
+const STORAGE_KEY = 'wa_reports';
+let reports = [];
+let currentFilter = 'all';
+
+function loadReports() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    reports = d ? JSON.parse(d) : [];
+  } catch(e) { reports = []; }
+}
+
+function saveReports() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+}
+
+function getFullNumber(code, num) {
+  let c = code;
+  if (code === '1') c = '1';
+  return '+' + c + num.replace(/[^0-9]/g, '');
+}
+
+// ====== Stats ======
+function updateStats() {
+  const total = reports.length;
+  const scams = reports.filter(r => r.type === 'scam').length;
+  const spams = reports.filter(r => r.type === 'spam').length;
+  const frauds = reports.filter(r => r.type === 'fraud').length;
+  document.getElementById('totalReports').textContent = total;
+  document.getElementById('scamCount').textContent = scams;
+  document.getElementById('spamCount').textContent = spams;
+  document.getElementById('fraudCount').textContent = frauds;
+}
+
+// ====== Submit ======
+function submitReport(e) {
+  e.preventDefault();
+  const code = document.getElementById('countryCode').value;
+  const num = document.getElementById('phoneNumber').value.trim();
+  const type = document.getElementById('reportType').value;
+  const name = document.getElementById('reporterName').value.trim() || 'Anonymous';
+  const desc = document.getElementById('description').value.trim();
+  const evidence = document.getElementById('evidenceUrl').value.trim();
+
+  if (!code || !num || !type || !desc) {
+    toast('Please fill in all required fields');
+    return;
+  }
+
+  const fullNum = getFullNumber(code, num);
+
+  // Check duplicate
+  if (reports.some(r => r.number === fullNum)) {
+    toast('This number has already been reported');
+    return;
+  }
+
+  const report = {
+    id: Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
+    number: fullNum,
+    type,
+    reporter: name,
+    description: desc,
+    evidence: evidence || '',
+    date: new Date().toISOString(),
+    timestamp: Date.now()
+  };
+
+  reports.unshift(report);
+  saveReports();
+  updateStats();
+
+  document.getElementById('reportForm').reset();
+  toast('✅ Report submitted. Thank you for keeping the community safe!');
+  renderList();
+}
+
+// ====== Search ======
+function searchReports(e) {
+  if (e && e.key && e.key !== 'Enter') return;
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const results = document.getElementById('searchResults');
+
+  if (!q) { results.innerHTML = '<div class="empty-state"><p>Enter a number to search</p></div>'; return; }
+
+  // Normalize search query
+  const searchNum = q.replace(/[^0-9+]/g, '');
+  const found = reports.filter(r => {
+    const rClean = r.number.replace(/[^0-9+]/g, '');
+    return rClean.includes(searchNum) || searchNum.includes(rClean);
+  });
+
+  if (found.length === 0) {
+    results.innerHTML = '<div class="empty-state"><div class="icon">✅</div><h3>No reports found</h3><p>This number has not been reported.</p></div>';
+    return;
+  }
+
+  results.innerHTML = '<div style="color:#25D366;font-weight:600;margin-bottom:12px;">⚠️ This number has been reported ' + found.length + ' time(s)</div>' +
+    found.map(r => renderReportItem(r)).join('');
+}
+
+// ====== Render ======
+function renderReportItem(r) {
+  const typeLabels = { scam:'🚨 Scam', spam:'📧 Spam', fraud:'💳 Fraud', harassment:'🤬 Harassment', impersonation:'🎭 Impersonation', other:'❓ Other' };
+  const flagClass = { scam:'flag-scam', spam:'flag-spam', fraud:'flag-fraud', harassment:'flag-other', impersonation:'flag-other', other:'flag-other' };
+  const date = new Date(r.date).toLocaleDateString();
+  const cls = flagClass[r.type] || 'flag-other';
+  const label = typeLabels[r.type] || r.type;
+  return '<div class="report-item" onclick="openDetail(\'' + r.id + '\')">'
+    + '<div class="report-number">' + esc(r.number) + ' <span class="flag ' + cls + '">' + label + '</span></div>'
+    + '<div class="report-meta">Reported by ' + esc(r.reporter) + ' · ' + date + '</div>'
+    + '<div class="report-reason">' + esc(r.description.substring(0, 120)) + (r.description.length > 120 ? '...' : '') + '</div>'
+    + '</div>';
+}
+
+function renderList() {
+  const el = document.getElementById('recentList');
+  let filtered = reports;
+  if (currentFilter !== 'all') filtered = reports.filter(r => r.type === currentFilter);
+
+  if (filtered.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📋</div><h3>No reports yet</h3><p>Be the first to report a suspicious number.</p></div>';
+    return;
+  }
+
+  el.innerHTML = filtered.map(r => renderReportItem(r)).join('');
+}
+
+// ====== Tabs ======
+function showTab(tab) {
+  document.getElementById('tabReport').style.display = tab === 'report' ? 'block' : 'none';
+  document.getElementById('tabSearch').style.display = tab === 'search' ? 'block' : 'none';
+  document.getElementById('tabRecent').style.display = tab === 'recent' ? 'block' : 'none';
+  if (tab === 'recent') renderList();
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('#filterTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.filter === f));
+  renderList();
+}
+
+// ====== Detail ======
+function openDetail(id) {
+  const r = reports.find(x => x.id === id);
+  if (!r) return;
+  const typeLabels = { scam:'🚨 Scam', spam:'📧 Spam', fraud:'💳 Fraud', harassment:'🤬 Harassment', impersonation:'🎭 Impersonation', other:'❓ Other' };
+  document.getElementById('detailNumber').textContent = r.number;
+  document.getElementById('detailType').textContent = typeLabels[r.type] || r.type;
+  document.getElementById('detailReporter').textContent = r.reporter;
+  document.getElementById('detailDate').textContent = new Date(r.date).toLocaleString();
+  document.getElementById('detailDesc').textContent = r.description;
+  if (r.evidence) {
+    document.getElementById('detailEvidence').style.display = 'block';
+    document.getElementById('detailEvidenceLink').textContent = r.evidence;
+    document.getElementById('detailEvidenceLink').href = r.evidence.startsWith('http') ? r.evidence : 'https://' + r.evidence;
+  } else {
+    document.getElementById('detailEvidence').style.display = 'none';
+  }
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').classList.remove('open');
+}
+document.getElementById('detailModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeDetail();
+});
+
+// ====== Clear ======
+function clearReports() {
+  if (!reports.length) return;
+  if (confirm('Delete all reports? This cannot be undone.')) {
+    reports = [];
+    saveReports();
+    updateStats();
+    renderList();
+    toast('All reports cleared');
+  }
+}
+
+// ====== Toast ======
+function toast(msg, t=3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', t);
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ====== Init ======
+loadReports();
+updateStats();
+renderList();
+</script>
+</body>
+</html>
